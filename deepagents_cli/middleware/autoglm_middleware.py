@@ -129,6 +129,10 @@ class AutoGLMConfig:
     verbose: bool = False
     """Enable verbose logging for debugging."""
 
+    # Callback for step events
+    step_callback: Callable[[dict], Awaitable[None]] | None = None
+    """Async callback for step updates. Receives a dict with step info."""
+
 
 class AutoGLMMiddleware(AgentMiddleware[AgentState, Any]):
     """Middleware providing Android GUI automation capabilities.
@@ -601,6 +605,8 @@ class AutoGLMMiddleware(AgentMiddleware[AgentState, Any]):
             # Wait for the lock (this makes the call blocking)
             self._task_lock.acquire()
 
+            self._task_lock.acquire()
+
         # Mark phone_task as active so signal handler will respond
         self._phone_task_active = True
 
@@ -609,6 +615,13 @@ class AutoGLMMiddleware(AgentMiddleware[AgentState, Any]):
                 print(f"\n{'='*60}")
                 print(f"Starting phone task: {task}")
                 print(f"{'='*60}\n")
+            
+            if self.config.step_callback:
+                await self.config.step_callback({
+                    "type": "sub_task_start",
+                    "task": task,
+                    "timestamp": time.time()
+                })
 
             # Reset interrupt state at start of new task
             self._interrupt_flag.clear()
@@ -767,6 +780,15 @@ class AutoGLMMiddleware(AgentMiddleware[AgentState, Any]):
 
                 user_message = {"role": "user", "content": content}
                 messages.append(user_message)
+
+                if self.config.step_callback:
+                    await self.config.step_callback({
+                        "type": "sub_step",
+                        "step": step,
+                        "current_app": current_app,
+                        "status": "observing",
+                        "timestamp": time.time()
+                    })
 
                 # Check interrupt before expensive model call
                 self._check_interrupt(step)

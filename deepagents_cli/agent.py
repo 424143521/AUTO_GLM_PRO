@@ -4,6 +4,7 @@ import os
 import shutil
 from datetime import datetime
 from pathlib import Path
+from collections.abc import Callable, Awaitable
 
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend
@@ -382,6 +383,7 @@ def create_cli_agent(
     enable_memory: bool = True,
     enable_skills: bool = True,
     enable_shell: bool = True,
+    autoglm_callback: Callable[[dict], Awaitable[None]] | None = None,
 ) -> tuple[Pregel, CompositeBackend]:
     """Create a CLI-configured agent with flexible options.
 
@@ -479,6 +481,7 @@ def create_cli_agent(
                 max_steps=settings.autoglm_max_steps,
                 expose_low_level_tools=settings.autoglm_expose_low_level_tools,
                 verbose=settings.autoglm_verbose,
+                step_callback=autoglm_callback,
             )
 
             # Add middleware
